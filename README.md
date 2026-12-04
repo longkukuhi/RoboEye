@@ -15,7 +15,16 @@ export PYTHONPATH="$PWD${PYTHONPATH:+:$PYTHONPATH}"
 
 Run the commands from the repository root on a CUDA system. [requirements.txt](requirements.txt) specifies PyTorch 2.7.1 and torchvision 0.22.1. Use the bundled [BEiT-3 tokenizer](beit3.spm), the [BEiT-3 Base checkpoint](https://conversationhub.blob.core.windows.net/beit-share-public/beit3/pretraining/beit3_base_patch16_224.pth?sv=2021-10-04&st=2023-06-08T11%3A16%3A02Z&se=2033-06-09T11%3A16%3A00Z&sr=c&sp=r&sig=N4pfCVmSeq4L4tS8QbrFVsX6f6q844eft8xSuXdxU48%3D) for 2D retrieval and the [VGGT-1B checkpoint](https://huggingface.co/facebook/VGGT-1B/blob/main/model.pt) for initial 3D feature extraction.
 
-Prepare ARMBench pick and reference images with the split files expected by [the identification loader](armbench/armbench_datasets.py). For example, the multi-view loader reads `<split>_data_3t1.json` and `all_labels.json`. This release provides no download links for its preprocessed split files or task-specific fine-tuned checkpoints. The public BEiT-3 and VGGT downloads initialize individual stages.
+For evaluation, download the ARMBench images from Amazon and extract `identification/ID_json_files.zip` alongside `Picks/` and `Reference_Images/`. This archive supplies the pick-only train and test indexes, labels and whole-gallery reference list. For three-view evaluation, also extract `identification/ID_json_3t1.zip` into the same directory. The current pick-only test index contains 50,000 picks. The three-view index contains 43,548. [Preprocessed splits and checksums](https://huggingface.co/datasets/longkuku/ARMBench-RoboLLM-RoboEye) · [Amazon ARMBench images](https://www.armbench.com/identification.html)
+
+The fine-tuned 2D identification encoder, geometric matcher and selector are available together. To download the three files into `weights/`, run the following from the repository root. [RoboEye checkpoints and checksums](https://huggingface.co/longkuku/RoboEye)
+
+```python
+from huggingface_hub import hf_hub_download
+
+for filename in ("identification.pth", "matcher.pth", "selector.pth"):
+    hf_hub_download("longkuku/RoboEye", filename=filename, local_dir="weights")
+```
 
 ## Follow an object through the pipeline
 
@@ -59,7 +68,14 @@ python armbench/rerank.py --model vggt --task classifier \
   --warmup_epochs 3 --weight_decay 0.05 --save_ckpt_freq 1
 ```
 
-For final inference, `ID.py` accepts the selector checkpoint via `--classifier_path`. Its explicit `--vggt_path` loading branches cover extraction and sampling only. Check the geometric matcher loaded by the final task handler before interpreting its scores as trained-matcher results. [Checkpoint logic](armbench/ID.py) · [Task handlers](armbench/engine.py).
+For single-view inference with the archived checkpoints, set `DATA` to the extracted ARMBench root. The evaluation entry point loads the 2D encoder with `--finetune`, the trained geometric matcher with `--vggt_path` and the selector with `--classifier_path`. [Checkpoint loading](armbench/ID.py) · [Task handlers](armbench/engine.py)
+
+```bash
+python armbench/ID.py --model beit3_base_patch16_224 --task armbenchpick1 \
+  --input_size 224 --sentencepiece_model beit3.spm --data_path "$DATA" \
+  --finetune weights/identification.pth --vggt_path weights/matcher.pth \
+  --classifier_path weights/selector.pth --output_dir runs/eval --log_dir logs/eval --eval
+```
 
 ## Acknowledgments
 

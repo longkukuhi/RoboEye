@@ -429,12 +429,12 @@ def main(args, ds_init):
             missing, unexpect = task_handler.vggt.load_state_dict(vggt_state, strict=False)
             print(f"vggt missing {missing}, unexpected {unexpect}") 
 
-        if args.task in ['armbenchpick1sample', 'armbench3t1sample']:
+        elif args.task in ['armbenchpick1sample', 'armbench3t1sample', 'armbenchpick1', 'armbench3t1']:
             checkpoint = torch.load(args.vggt_path, map_location="cpu", weights_only=False)
-            vggt_state = checkpoint["model"]
-            vggt_state = {k.replace("vggt.", ""): v for k, v in vggt_state.items()}
-            missing, unexpect = task_handler.vggt.load_state_dict(vggt_state, strict=False)
-            print(f"vggt missing {missing}, unexpected {unexpect}") 
+            vggt_state = {key.removeprefix("vggt."): value for key, value in checkpoint["model"].items()}
+            final_identification = args.task in ['armbenchpick1', 'armbench3t1']
+            missing, unexpect = task_handler.vggt.load_state_dict(vggt_state, strict=final_identification)
+            print(f"vggt missing {missing}, unexpected {unexpect}")
 
     if args.classifier_path:
         checkpoint = torch.load(args.classifier_path, map_location="cpu", weights_only=False)
