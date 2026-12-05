@@ -2,6 +2,8 @@
 
 RoboEye identifies an object picked by a robot. A 2D retrieval model first finds likely matches in the ARMBench reference gallery. A learned classifier selects cases in which 3D keypoint matching can improve their ranking. [ICRA 2026 conference program](https://ras.papercept.net/conferences/conferences/ICRA26/program/ICRA26_ContentListWeb_4.html).
 
+**Hugging Face downloads** · [Model weights](https://huggingface.co/longkuku/RoboEye/tree/main) · [ARMBench identification splits](https://huggingface.co/datasets/longkuku/ARMBench-RoboLLM-RoboEye/tree/main/identification)
+
 ![RoboEye architecture for selective 3D matching](assets/arch.png)
 
 ## Prepare the environment and inputs
@@ -15,9 +17,16 @@ export PYTHONPATH="$PWD${PYTHONPATH:+:$PYTHONPATH}"
 
 Run the commands from the repository root on a CUDA system. [requirements.txt](requirements.txt) specifies PyTorch 2.7.1 and torchvision 0.22.1. Use the bundled [BEiT-3 tokenizer](beit3.spm), the [BEiT-3 Base checkpoint](https://conversationhub.blob.core.windows.net/beit-share-public/beit3/pretraining/beit3_base_patch16_224.pth?sv=2021-10-04&st=2023-06-08T11%3A16%3A02Z&se=2033-06-09T11%3A16%3A00Z&sr=c&sp=r&sig=N4pfCVmSeq4L4tS8QbrFVsX6f6q844eft8xSuXdxU48%3D) for 2D retrieval and the [VGGT-1B checkpoint](https://huggingface.co/facebook/VGGT-1B/blob/main/model.pt) for initial 3D feature extraction.
 
-For evaluation, download the ARMBench images from Amazon and extract `identification/ID_json_files.zip` alongside `Picks/` and `Reference_Images/`. This archive supplies the pick-only train and test indexes, labels and whole-gallery reference list. For three-view evaluation, also extract `identification/ID_json_3t1.zip` into the same directory. The current pick-only test index contains 50,000 picks. The three-view index contains 43,548. [Preprocessed splits and checksums](https://huggingface.co/datasets/longkuku/ARMBench-RoboLLM-RoboEye) · [Amazon ARMBench images](https://www.armbench.com/identification.html)
+For evaluation, download the ARMBench images from Amazon and extract the pick-only archive alongside `Picks/` and `Reference_Images/`. It supplies the train and test indexes, labels and whole-gallery reference list. For three-view evaluation, also extract the three-view archive into the same directory. [Dataset card and checksums](https://huggingface.co/datasets/longkuku/ARMBench-RoboLLM-RoboEye) · [Amazon ARMBench images](https://www.armbench.com/identification.html)
 
-The fine-tuned 2D identification encoder, geometric matcher and selector are available together. To download the three files into `weights/`, run the following from the repository root. [RoboEye checkpoints and checksums](https://huggingface.co/longkuku/RoboEye)
+| Identification split | Test picks | Hugging Face download |
+| --- | ---: | --- |
+| Pick only | 50,000 | [ID_json_files.zip](https://huggingface.co/datasets/longkuku/ARMBench-RoboLLM-RoboEye/resolve/main/identification/ID_json_files.zip) |
+| Three views | 43,548 | [ID_json_3t1.zip](https://huggingface.co/datasets/longkuku/ARMBench-RoboLLM-RoboEye/resolve/main/identification/ID_json_3t1.zip) |
+
+The evaluation script uses three fine-tuned checkpoints. [2D identification encoder](https://huggingface.co/longkuku/RoboEye/resolve/main/identification.pth) · [3D geometric matcher](https://huggingface.co/longkuku/RoboEye/resolve/main/matcher.pth) · [Selector](https://huggingface.co/longkuku/RoboEye/resolve/main/selector.pth)
+
+To download all three into `weights/`, run the following from the repository root. [RoboEye model card and checksums](https://huggingface.co/longkuku/RoboEye)
 
 ```python
 from huggingface_hub import hf_hub_download
